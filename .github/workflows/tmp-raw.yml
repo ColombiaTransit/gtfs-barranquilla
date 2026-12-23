@@ -1,0 +1,30 @@
+name: Temporary raw export
+on:
+  push:
+    branches: [trip-headsigns]
+    paths: [.github/workflows/tmp-raw.yml]
+permissions:
+  contents: read
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q -e . && playwright install --with-deps chromium >/dev/null
+      - run: gtfsbaq fetch
+      - run: |
+          python3 - <<'P'
+          import json,glob,requests,lzma,base64,time
+          o={'raw':{},'kml':{}}
+          for f in glob.glob('data/raw/*.jsonl'):
+              o['raw'][f]=open(f,encoding='utf-8').read()
+              for l in o['raw'][f].splitlines():
+                  if l.strip():
+                      r=json.loads(l)
+                      if r.get('mid'):
+                          x=requests.get('https://www.google.com/maps/d/kml',params={'mid':r['mid'],'forcekml':1},timeout=30);o['kml'][r['slug']]=x.text if x.ok else str(x.status_code);time.sleep(.5)
+          b=base64.b64encode(lzma.compress(json.dumps(o).encode(),preset=9)).decode()
+          for i in range(0,len(b),3000):print('B64:'+b[i:i+3000])
+          P
