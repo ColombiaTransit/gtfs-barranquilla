@@ -75,6 +75,7 @@ import json
 import logging
 import re
 import time
+import unicodedata
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -434,6 +435,23 @@ def has_detour(label: str) -> bool:
     return bool(re.search(r"desv[ií]o", label, re.IGNORECASE))
 
 
+# The stop layers do not all have the same columns: Transmetro made the maps
+# over several years from different tables. Compared without case, accents
+# and punctuation (see _column). Before these names were known, 14 routes --
+# S1 among them -- had stops in their map but no trips in the feed.
+STOP_COLUMNS = {
+    "cod_parada": ("codparada", "codigopar", "idparada", "codpar", "codigo", "cod"),
+    "nombre": ("nombrepar", "nombreparada", "nombredeparada", "parada", "nombrede"),
+    "secuencia": ("secuencia", "secuenciaparada", "orden", "sec"),
+    "estado": ("estado", "detalle"),
+}
+
+
+def _column(name: str | None) -> str:
+    plain = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", plain)
+
+
 def parse_kml(kml_text: str) -> dict:
     """Pulls the route LineString and stop Placemarks out of a My Maps KML
     export. Public function (not just an internal method) so it can be
@@ -455,19 +473,18 @@ def parse_kml(kml_text: str) -> dict:
 
         elif point is not None and point.text:
             data = {
-                d.get("name"): (d.findtext("kml:value", default="", namespaces=KML_NAMESPACES) or "").strip()
+                _column(d.get("name")): (d.findtext("kml:value", default="", namespaces=KML_NAMESPACES) or "").strip()
                 for d in placemark.findall("kml:ExtendedData/kml:Data", KML_NAMESPACES)
             }
             lon_txt, lat_txt, *_ = point.text.strip().split(",")
+            stop = {field: next((data[c] for c in names if data.get(c)), None) for field, names in STOP_COLUMNS.items()}
             try:
                 stops.append(
                     {
-                        "cod_parada": data.get("COD_PARADA"),
-                        "nombre": data.get("NOMBRE_PAR"),
-                        "secuencia": int(data["SECUENCIA_"]) if data.get("SECUENCIA_") else None,
-                        "estado": data.get("ESTADO"),
-                        "lat": float(data.get("LATITUD") or lat_txt),
-                        "lon": float(data.get("LONGITUD") or lon_txt),
+                        **stop,
+                        "secuencia": int(stop["secuencia"]) if stop["secuencia"] else None,
+                        "lat": float(data.get("latitud") or lat_txt),
+                        "lon": float(data.get("longitud") or lon_txt),
                     }
                 )
             except (TypeError, ValueError) as exc:

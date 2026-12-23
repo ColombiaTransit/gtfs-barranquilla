@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ._routes_io import iter_routes, logger
+from ._routes_io import is_served, iter_routes, logger
 from .text_cleaning import clean_text_field
 
 
@@ -22,7 +22,7 @@ def build_stops(route_jsonl_paths: list[Path]) -> pd.DataFrame:
     for route in iter_routes(route_jsonl_paths):
         for stop in route.get("stops", []):
             code = clean_text_field(stop.get("cod_parada"))
-            if not code or (stop.get("estado") or "").upper() != "ACTIVO":
+            if not is_served(stop) or stop.get("secuencia") is None:
                 continue
 
             name = clean_text_field(stop.get("nombre"))

@@ -6,6 +6,12 @@ on:
     # source update cadence is known.
     - cron: "0 8 * * 1"
   workflow_dispatch: {}
+  pull_request:  # builds and validates both feeds, without a release
+    paths:
+      - "src/**"
+      - "config/**"
+      - "scripts/merge_feeds.py"
+      - ".github/workflows/build-gtfs.yml"
   push:
     branches: [main]
     paths:
