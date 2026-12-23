@@ -20,7 +20,53 @@ jobs:
         run: pip install -e ".[dev]"
 
       - name: Lint
-        run: ruff check src tests
+        run: ruff check src tests scripts/merge_feeds.py
 
       - name: Unit tests
         run: pytest -q
+
+  combined-feed:
+    # Merges the newest release of Transmetro with the city bus feed, so no website has to be read.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Get the newest Transmetro release
+        run: |
+          mkdir -p data/gtfs validation-report
+          curl -fsSL --retry 3 -o data/gtfs/gtfs.zip https://github.com/${{ github.repository }}/releases/latest/download/gtfs.zip
+
+      - name: Get the city bus feed
+        uses: actions/checkout@v4
+        with:
+          repository: ColombiaTransit/gtfs-barranquilla-urbanas
+          path: urbanas
+
+      - name: Build the city bus feed for the same day and merge both feeds
+        run: |
+          set -euo pipefail
+          pip install 'holidays>=0.60,<1'
+          day="$(python scripts/merge_feeds.py --start-date data/gtfs/gtfs.zip)"
+          python urbanas/scripts/build_gtfs.py --start "$day" --output data/urbanas/urbanas.zip
+          python scripts/merge_feeds.py data/gtfs/gtfs.zip data/urbanas/urbanas.zip data/gtfs/gtfs-barranquilla-metropolitana.zip
+
+      - name: Validate the merged feed
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}/data/gtfs:/gtfs" \
+            -v "${{ github.workspace }}/validation-report:/report" \
+            ghcr.io/mobilitydata/gtfs-validator:latest \
+            -i /gtfs/gtfs-barranquilla-metropolitana.zip -o /report --country_code CO
+          python3 - <<'PYEOF'
+          import json, sys
+
+          with open("validation-report/report.json") as f:
+              notices = json.load(f).get("notices", [])
+          for n in notices:
+              print(f"{n['severity']:8} {n['code']} ({n.get('totalNotices', '?')})", n["sampleNotices"][:2])
+          sys.exit(any(n["severity"] == "ERROR" for n in notices))
+          PYEOF
