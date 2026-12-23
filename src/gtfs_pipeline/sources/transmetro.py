@@ -437,7 +437,7 @@ def has_detour(label: str) -> bool:
 
 # The stop layers do not all have the same columns: Transmetro made the maps
 # over several years from different tables. Compared without case, accents
-# and punctuation (see _column). Before these names were known, 14 routes --
+# and punctuation (see _column). Before these names were known, 12 routes --
 # S1 among them -- had stops in their map but no trips in the feed.
 STOP_COLUMNS = {
     "cod_parada": ("codparada", "codigopar", "idparada", "codpar", "codigo", "cod"),
