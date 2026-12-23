@@ -4,6 +4,26 @@ A pipeline that downloads Transmetro (Barranquilla, Colombia) transit data
 and builds a [GTFS](https://gtfs.org/schedule/reference/) static feed from
 it.
 
+## Downloads
+
+| Feed | Contents |
+|---|---|
+| [gtfs-barranquilla-metropolitana.zip](https://github.com/ColombiaTransit/gtfs-barranquilla/releases/latest/download/gtfs-barranquilla-metropolitana.zip) | Transmetro and the city buses. Best for a trip planner |
+| [gtfs.zip](https://github.com/ColombiaTransit/gtfs-barranquilla/releases/latest/download/gtfs.zip) | Only Transmetro |
+
+The data of the city buses comes from the Área Metropolitana de Barranquilla
+(AMB). Its [terms of use](https://www.ambq.gov.co/condiciones-de-uso/) allow
+non-commercial use with credit to the source. Commercial use needs written
+permission from the AMB.
+
+Use one of the two, not both. The city buses come from
+[gtfs-barranquilla-urbanas](https://github.com/ColombiaTransit/gtfs-barranquilla-urbanas).
+`scripts/merge_feeds.py` merges both feeds after every build: stops with the
+same `stop_id` become one stop, with the name and place of Transmetro. The
+merged feed is valid for three months, like the city bus feed. The build
+stops if fewer than 120 stops are shared or if the two feeds have different
+public holidays.
+
 ## Why this exists
 
 Transmetro doesn't publish an official GTFS feed. This pipeline scrapes
@@ -141,6 +161,7 @@ tests/
   test_transform.py                end-to-end: stops/routes/shapes/trips/frequencies from real route records
   test_frequency_reference.py      route-code matching + real headway lookups for both systems, all 3 service days
   test_calendar_dates.py           holiday calendar_dates.txt against real Colombian holiday dates
+  test_merge.py                    shared stops, clashes and calendars of the merged feed
   test_build.py                    build.py assembles a well-formed zip from fixture tables
 .github/workflows/
   ci.yml                        lint + tests on every PR
