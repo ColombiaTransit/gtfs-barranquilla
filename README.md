@@ -11,6 +11,11 @@ it.
 | [gtfs-barranquilla-metropolitana.zip](https://github.com/ColombiaTransit/gtfs-barranquilla/releases/latest/download/gtfs-barranquilla-metropolitana.zip) | Transmetro and the city buses. Best for a trip planner |
 | [gtfs.zip](https://github.com/ColombiaTransit/gtfs-barranquilla/releases/latest/download/gtfs.zip) | Only Transmetro |
 
+The data of the city buses comes from the Área Metropolitana de Barranquilla
+(AMB). Its [terms of use](https://www.ambq.gov.co/condiciones-de-uso/) allow
+non-commercial use with credit to the source. Commercial use needs written
+permission from the AMB.
+
 Use one of the two, not both. The city buses come from
 [gtfs-barranquilla-urbanas](https://github.com/ColombiaTransit/gtfs-barranquilla-urbanas).
 `scripts/merge_feeds.py` merges both feeds after every build: stops with the
