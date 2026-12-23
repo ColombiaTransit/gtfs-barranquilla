@@ -54,6 +54,13 @@ _INVISIBLE_FORMAT_CHARS_RE = re.compile(
 # data) rather than a guess dressed up as a correction.
 _REPLACEMENT_CHAR_RE = re.compile("\ufffd")
 
+# The exception: words where only one Spanish word fits. Everything else
+# still loses the character.
+_KNOWN_WORDS = {
+    "V\ufffda": "Vía", "Estaci\ufffdn": "Estación", "Ci\ufffdnaga": "Ciénaga", "Mallorqu\ufffdn": "Mallorquín",
+    "Tibur\ufffdn": "Tiburón", "Nari\ufffdo": "Nariño",
+}
+
 
 def clean_text_field(value: str | None) -> str:
     """Collapses all whitespace (including embedded newlines) to single
@@ -68,6 +75,8 @@ def clean_text_field(value: str | None) -> str:
     value = unicodedata.normalize("NFC", value)
     value = _CONTROL_CHARS_RE.sub("", value)
     value = _INVISIBLE_FORMAT_CHARS_RE.sub("", value)
+    for broken, word in _KNOWN_WORDS.items():
+        value = value.replace(broken, word)
     value = _REPLACEMENT_CHAR_RE.sub("", value)
     value = _WHITESPACE_RUN_RE.sub(" ", value)
     return value.strip()

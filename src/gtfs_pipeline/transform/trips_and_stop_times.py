@@ -24,6 +24,7 @@ import pandas as pd
 from ._routes_io import iter_routes, route_id, sorted_active_stops
 from .frequency_reference import get_bands
 from .horario import parse_horario_lines
+from .names import headsigns, stations
 from .shapes import shape_id_for
 from .travel_time import stop_time_offsets_seconds
 
@@ -35,7 +36,10 @@ def build_trips_stop_times_frequencies(
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     trips_rows, stop_times_rows, frequencies_rows = [], [], []
 
-    for route in iter_routes(route_jsonl_paths, include_suspended=include_suspended):
+    routes = list(iter_routes(route_jsonl_paths, include_suspended=include_suspended))
+    all_stations = stations(routes)
+
+    for route in routes:
         stops = sorted_active_stops(route)
         windows = parse_horario_lines(route.get("horario_lines") or [])
         if not stops or not windows:
@@ -43,17 +47,19 @@ def build_trips_stop_times_frequencies(
 
         r_id = route_id(route)
         has_shape = bool(route.get("shape_coordinates"))
+        signs = headsigns(route, all_stations)
         offsets = stop_time_offsets_seconds(stops, route.get("system", ""))
 
         for service_id, start_time, end_time in windows:
             trip_id = f"{r_id}_{service_id}"
-            trip = {"route_id": r_id, "service_id": service_id, "trip_id": trip_id, "direction_id": 0}
+            trip = {"route_id": r_id, "service_id": service_id, "trip_id": trip_id,
+                    "trip_headsign": signs[0], "direction_id": 0}
             if has_shape:
                 trip["shape_id"] = shape_id_for(route)
             trips_rows.append(trip)
 
             base = _time_to_seconds(start_time)
-            for seq, (stop, offset) in enumerate(zip(stops, offsets)):
+            for seq, (stop, offset, sign) in enumerate(zip(stops, offsets, signs)):
                 t = _seconds_to_gtfs_time(base + offset)
                 stop_times_rows.append(
                     {
@@ -62,6 +68,8 @@ def build_trips_stop_times_frequencies(
                         "departure_time": t,
                         "stop_id": f"stop_{stop['cod_parada']}",
                         "stop_sequence": seq,
+                        # on a loop the destination changes at the far end
+                        "stop_headsign": sign if signs[0] != signs[-1] else "",
                     }
                 )
 
@@ -76,6 +84,7 @@ def build_trips_stop_times_frequencies(
                             "start_time": band["start"] + ":00",
                             "end_time": band["end"] + ":00",
                             "headway_secs": band["headway_minutes"] * 60,
+                            "exact_times": int(band.get("exact", False)),
                         }
                     )
             else:
@@ -85,6 +94,7 @@ def build_trips_stop_times_frequencies(
                         "start_time": start_time,
                         "end_time": end_time,
                         "headway_secs": PLACEHOLDER_HEADWAY_SECS,
+                        "exact_times": 0,
                     }
                 )
 

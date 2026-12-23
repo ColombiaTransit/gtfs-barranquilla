@@ -38,6 +38,8 @@ def normalize_alimentadora_code(text: str | None) -> str | None:
     """
     if not text:
         return None
+    if text.strip().lower().startswith("ruta ch"):
+        return "CHEVERE"
     m = _ALIMENTADORA_CODE_RE.match(text)
     if not m:
         return None

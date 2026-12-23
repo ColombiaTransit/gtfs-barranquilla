@@ -51,6 +51,9 @@ placeholder scaffold.** What's real vs. still approximate:
 | `calendar_dates.txt` | real — Colombian public holidays (via the `holidays` package, current + next year, "Ley Emiliani" Monday-shifting included) are swapped onto the `sunday` service pattern, matching every route's own "Domingo y festivos" schedule text |
 | `trips.txt` / `stop_times.txt` | real operating **windows** (start/end time) per route from scraped "Horario de rutas" text; stop-to-stop timing within that window is still an evenly-spaced placeholder — no inter-stop travel time source exists yet |
 | `frequencies.txt` | start/end times are real; **headway is real for both troncal and alimentadora routes matched in `config/troncal_frequencies.yml` / `config/alimentadora_frequencies.yml`, on all three service days** (six current PDFs from a Jan 2024 rollout, plus one 2018 news article specifically for S40's weekday headway — the only route/day with no current source at all; see each file's header for exact provenance); anything still unmatched falls back to a placeholder (`9999`s) |
+| Route names and destinations | real names from the site. A feeder is one loop: its trips show the neighbourhood until the far end, and the station after that (`transform/names.py`) |
+| Maps with other column names | done — the stop tables behind the maps have at least five layouts. `parse_kml` knows them all. S1 has no stop order, so the stops are ordered along its line. S40 has no map, so its stations come from the text on its page (`transform/_routes_io.py`) |
+| Assumed headways | A3-31 Aeropuerto (20 minutes) and A9-4 (the headway of U30) have no source for their headway |
 | Alimentadora (feeder) routes | **verified** — listing page and a real detail page (A9-4) both inspected. Two template differences from troncal pages, both handled: the schedule container's CSS class differs, and the route description is an untitled paragraph instead of a titled "Recorrido" card. Some feeder routes have no weekday service at all ("N/A") — handled by skipping that window, not building a weekday trip for them |
 | GitHub Actions (scheduled build, CI, release) | done — validation now runs the official [MobilityData gtfs-validator](https://github.com/MobilityData/gtfs-validator) (Java, via its Docker image) against the built feed, not a hand-rolled Python check |
 
@@ -152,6 +155,7 @@ src/gtfs_pipeline/
     calendar_dates.py             swaps Colombian public holidays onto the Sunday service pattern
     frequency_reference.py        matches scraped route codes against the real per-day headway tables
     stops.py / routes.py / shapes.py / calendar.py / trips_and_stop_times.py
+    names.py                      route names and the destination at every stop
   build.py                      stage 3: tables -> gtfs.zip
   cli.py                        `gtfsbaq` command
 tests/
@@ -161,6 +165,7 @@ tests/
   test_transform.py                end-to-end: stops/routes/shapes/trips/frequencies from real route records
   test_frequency_reference.py      route-code matching + real headway lookups for both systems, all 3 service days
   test_calendar_dates.py           holiday calendar_dates.txt against real Colombian holiday dates
+  test_map_layouts.py              stop tables with other columns, missing order or codes, and destinations
   test_merge.py                    shared stops, clashes and calendars of the merged feed
   test_build.py                    build.py assembles a well-formed zip from fixture tables
 .github/workflows/

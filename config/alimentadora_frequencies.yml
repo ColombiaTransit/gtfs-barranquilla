@@ -51,6 +51,9 @@
 
 weekday:
   routes:
+    # A3-31 (a pilot since 13 October 2026): no source gives a headway. 20
+    # minutes is an ASSUMPTION. The other feeders in Soledad run every 5 to 17.
+    A3-31: [{start: "04:45", end: "22:35", headway_minutes: 20}]
     A1-2: [{start: "05:10", end: "22:13", headway_minutes: 12}]
     A1-3: [{start: "05:07", end: "22:31", headway_minutes: 12}]
     A1-4: [{start: "05:10", end: "22:30", headway_minutes: 13}]
@@ -124,6 +127,12 @@ weekday:
 
 saturday:
   routes:
+    A3-31: [{start: "04:45", end: "22:05", headway_minutes: 20}]  # assumption, see weekday
+    # A9-4 replaces U30 from 17:00, so it has the headway of U30: an ASSUMPTION.
+    A9-4: [{start: "17:10", end: "21:30", headway_minutes: 12}]
+    # Ruta Chevere: fixed departures at 11:40, 12:50, 14:00, 15:10, 16:20 and 17:30,
+    # as listed on the page of the route.
+    CHEVERE: [{start: "11:40", end: "17:31", headway_minutes: 70, exact: true}]
     A1-2: [{start: "05:15", end: "22:14", headway_minutes: 12}]
     A1-3:
       - {start: "05:15", end: "14:00", headway_minutes: 11}
@@ -197,6 +206,11 @@ saturday:
 
 sunday:
   routes:
+    A3-31: [{start: "05:30", end: "19:00", headway_minutes: 20}]  # assumption, see weekday
+    A9-4:  # the Sunday headway of U30, which it replaces: an ASSUMPTION
+      - {start: "06:00", end: "15:00", headway_minutes: 17}
+      - {start: "15:00", end: "20:30", headway_minutes: 14}
+    CHEVERE: [{start: "11:40", end: "17:31", headway_minutes: 70, exact: true}]  # see Saturday
     A1-2: [{start: "06:00", end: "21:16", headway_minutes: 12}]
     A1-3: [{start: "06:00", end: "21:31", headway_minutes: 11}]
     A1-4: [{start: "06:00", end: "21:30", headway_minutes: 13}]
